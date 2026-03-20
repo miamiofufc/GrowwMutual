@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GrowwMutual · Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        body {
+            background: #f4f7fb;
+            display: flex;
+            min-height: 100vh;
+        }
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: white;
+            box-shadow: 2px 0 20px rgba(0,0,0,0.03);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 10;
+        }
+        .logo-area {
+            padding: 30px 25px;
+            border-bottom: 1px solid #ecf3f8;
+        }
+        .logo {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1b4d3e;
+        }
+        .user-profile {
+            padding: 25px;
+            text-align: center;
+            border-bottom: 1px solid #ecf3f8;
+        }
+        .avatar {
+            width: 80px;
+            height: 80px;
+            background: #e2ecf9;
+            border-radius: 50%;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: #1b4d3e;
+            cursor: pointer;
+            background-size: cover;
+            background-position: center;
+        }
+        .user-name {
+            font-weight: 700;
+            font-size: 18px;
+        }
+        .user-phone {
+            font-size: 13px;
+            color: #7e95ab;
+            margin-top: 5px;
+        }
+        .nav {
+            flex: 1;
+            padding: 20px 0;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 14px 25px;
+            color: #4f6f8f;
+            transition: 0.2s;
+            cursor: pointer;
+            margin: 4px 12px;
+            border-radius: 40px;
+        }
+        .nav-item i {
+            width: 24px;
+            font-size: 18px;
+        }
+        .nav-item.active {
+            background: #eef6f2;
+            color: #1b4d3e;
+            font-weight: 500;
+        }
+        .nav-item:hover:not(.active) {
+            background: #f0f4f9;
+        }
+        .logout-btn {
+            margin: 20px 25px;
+            background: #ffe9e9;
+            color: #c25b5b;
+            border: none;
+            padding: 12px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        /* Main content */
+        .main {
+            margin-left: 280px;
+            flex: 1;
+            padding: 30px;
+        }
+        .tab-content {
+            display: none;
+            animation: fade 0.25s ease;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card {
+            background: white;
+            border-radius: 28px;
+            padding: 25px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.02);
+            margin-bottom: 25px;
+        }
+        .balance-large {
+            font-size: 42px;
+            font-weight: 700;
+            color: #1b4d3e;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .btn-sm {
+            background: #1b4d3e;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #ecf3f8;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 32px;
+            max-width: 450px;
+            width: 90%;
+            padding: 25px;
+        }
+        .modal input, .modal select {
+            width: 100%;
+            padding: 12px;
+            margin: 12px 0;
+            border-radius: 30px;
+            border: 1px solid #e2eaf2;
+        }
+        .close {
+            float: right;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        .referral-link {
+            background: #f5f9fe;
+            padding: 15px;
+            border-radius: 24px;
+            word-break: break-all;
+        }
+        .gift-code-input {
+            display: flex;
+            gap: 12px;
+        }
+        @media (max-width: 768px) {
+            .sidebar { width: 80px; }
+            .sidebar .logo-area span, .sidebar .user-name, .sidebar .user-phone, .sidebar .nav-item span { display: none; }
+            .sidebar .nav-item { justify-content: center; }
+            .main { margin-left: 80px; }
+            .avatar { width: 50px; height: 50px; font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <div class="logo-area">
+        <div class="logo">GM</div>
+    </div>
+    <div class="user-profile" id="profileSummary">
+        <div class="avatar" id="avatarPreview"><i class="fas fa-user"></i></div>
+        <div class="user-name" id="userName"></div>
+        <div class="user-phone" id="userPhone"></div>
+    </div>
+    <div class="nav">
+        <div class="nav-item active" data-tab="home"><i class="fas fa-home"></i><span>Home</span></div>
+        <div class="nav-item" data-tab="promotion"><i class="fas fa-chart-line"></i><span>Promotion</span></div>
+        <div class="nav-item" data-tab="wallet"><i class="fas fa-wallet"></i><span>Wallet</span></div>
+        <div class="nav-item" data-tab="activity"><i class="fas fa-history"></i><span>Activity</span></div>
+        <div class="nav-item" data-tab="gift"><i class="fas fa-gift"></i><span>Gift Code</span></div>
+        <div class="nav-item" data-tab="settings"><i class="fas fa-cog"></i><span>Settings</span></div>
+    </div>
+    <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+</div>
+
+<div class="main">
+    <!-- Home Tab -->
+    <div id="homeTab" class="tab-content active">
+        <div class="card">
+            <h2>Welcome back, <span id="welcomeName"></span>!</h2>
+            <p>Your portfolio overview</p>
+            <div class="grid-2" style="margin-top: 20px;">
+                <div>
+                    <div>💰 Balance</div>
+                    <div class="balance-large" id="homeBalance">₹0</div>
+                </div>
+                <div>
+                    <div>🎁 Referral Bonus Earned</div>
+                    <div class="balance-large" id="homeBonus">₹0</div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Quick Actions</h3>
+            <button class="btn-sm" id="quickDepositBtn">Deposit</button>
+            <button class="btn-sm" id="quickWithdrawBtn" style="background:#4a6f8f;">Withdraw</button>
+        </div>
+    </div>
+
+    <!-- Promotion Tab -->
+    <div id="promotionTab" class="tab-content">
+        <div class="card">
+            <h3>Your Referral Link</h3>
+            <div class="referral-link" id="referralLinkDisplay"></div>
+            <button class="btn-sm" id="copyLinkBtn">Copy Link</button>
+            <p style="margin-top: 20px;">Earn ₹50 for every friend who registers using your link!</p>
+            <h4 style="margin-top: 25px;">Referred Users</h4>
+            <ul id="referredList"></ul>
+        </div>
+    </div>
+
+    <!-- Wallet Tab -->
+    <div id="walletTab" class="tab-content">
+        <div class="card">
+            <h3>Wallet Balance</h3>
+            <div class="balance-large" id="walletBalance">₹0</div>
+            <div class="grid-2" style="margin-top: 20px;">
+                <button class="btn-sm" id="depositBtn">Deposit</button>
+                <button class="btn-sm" id="withdrawBtn">Withdraw</button>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Recent Transactions</h3>
+            <div id="recentTransactions"></div>
+        </div>
+    </div>
+
+    <!-- Activity Tab (full transaction history) -->
+    <div id="activityTab" class="tab-content">
+        <div class="card">
+            <h3>Transaction History</h3>
+            <div id="fullTransactions"></div>
+        </div>
+    </div>
+
+    <!-- Gift Code Tab -->
+    <div id="giftTab" class="tab-content">
+        <div class="card">
+            <h3>Redeem Gift Code</h3>
+            <div class="gift-code-input">
+                <input type="text" id="giftCodeInput" placeholder="Enter code">
+                <button class="btn-sm" id="redeemBtn">Redeem</button>
+            </div>
+            <div id="giftMessage"></div>
+        </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div id="settingsTab" class="tab-content">
+        <div class="card">
+            <h3>Profile Settings</h3>
+            <div class="input-group">
+                <label>Name</label>
+                <input type="text" id="editName" placeholder="Your name">
+            </div>
+            <div class="input-group">
+                <label>Avatar (emoji or URL)</label>
+                <input type="text" id="editAvatar" placeholder="😊 or image URL">
+            </div>
+            <button class="btn-sm" id="saveProfileBtn">Save Changes</button>
+        </div>
+        <div class="card">
+            <h3>Account Info</h3>
+            <p>UID: <strong id="displayUID"></strong></p>
+            <p>Phone: <strong id="displayPhone"></strong></p>
+            <p>Referral Code: <strong id="displayRefCode"></strong></p>
+        </div>
+    </div>
+</div>
+
+<!-- Deposit/Withdraw Modals -->
+<div id="depositModal" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h3>Deposit Funds</h3>
+        <select id="depositMethod">
+            <option value="upi">UPI</option>
+            <option value="usdt">USDT</option>
+            <option value="ar">AR Pay</option>
+        </select>
+        <input type="number" id="depositAmount" placeholder="Amount (₹)">
+        <button class="btn-sm" id="confirmDeposit">Deposit</button>
+        <div id="depositInstruction"></div>
+    </div>
+</div>
+
+<div id="withdrawModal" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h3>Withdraw Funds</h3>
+        <select id="withdrawMethod">
+            <option value="bank">Bank Account</option>
+            <option value="gpay">Google Pay</option>
+            <option value="ar">AR Pay</option>
+        </select>
+        <input type="number" id="withdrawAmount" placeholder="Amount (₹)">
+        <input type="text" id="withdrawDetails" placeholder="Account/UPI ID">
+        <button class="btn-sm" id="confirmWithdraw">Withdraw</button>
+        <div id="withdrawMessage"></div>
+    </div>
+</div>
+
+<script>
+    // ---------- Global state ----------
+    let currentUser = null;
+    let users = [];
+
+    function loadData() {
+        users = JSON.parse(localStorage.getItem('groww_users') || '[]');
+        const session = JSON.parse(localStorage.getItem('groww_session') || sessionStorage.getItem('groww_session') || 'null');
+        if (!session) {
+            window.location.href = 'index.html';
+            return;
+        }
+        currentUser = users.find(u => u.uid === session.uid);
+        if (!currentUser || currentUser.banned) {
+            alert('Account banned or session invalid. Please login again.');
+            localStorage.removeItem('groww_session');
+            sessionStorage.removeItem('groww_session');
+            window.location.href = 'index.html';
+            return;
+        }
+        // check maintenance
+        if (localStorage.getItem('groww_maintenance') === 'true') {
+            alert('Platform is under maintenance. You can view but not perform transactions.');
+            // we'll disable action buttons later
+        }
+        renderAll();
+    }
+
+    function saveCurrentUser() {
+        const index = users.findIndex(u => u.uid === currentUser.uid);
+        if (index !== -1) users[index] = currentUser;
+        localStorage.setItem('groww_users', JSON.stringify(users));
+    }
+
+    function renderAll() {
+        // update sidebar
+        document.getElementById('userName').innerText = currentUser.name;
+        document.getElementById('userPhone').innerText = currentUser.phone;
+        const avatarEl = document.getElementById('avatarPreview');
+        if (currentUser.avatar && currentUser.avatar.startsWith('http')) {
+            avatarEl.style.backgroundImage = `url(${currentUser.avatar})`;
+            avatarEl.style.backgroundSize = 'cover';
+            avatarEl.innerHTML = '';
+        } else {
+            avatarEl.innerHTML = currentUser.avatar || '<i class="fas fa-user"></i>';
+        }
+
+        // Home tab
+        document.getElementById('welcomeName').innerText = currentUser.name;
+        document.getElementById('homeBalance').innerText = `₹${currentUser.balance.toFixed(2)}`;
+        document.getElementById('homeBonus').innerText = `₹${currentUser.totalReferralBonus.toFixed(2)}`;
+
+        // Wallet tab
+        document.getElementById('walletBalance').innerText = `₹${currentUser.balance.toFixed(2)}`;
+        // recent transactions (last 3)
+        const recent = currentUser.transactions.slice(-3).reverse();
+        const recentHtml = recent.map(t => `<div class="transaction-item"><span>${t.description}</span><span>₹${t.amount.toFixed(2)}</span><span>${new Date(t.date).toLocaleDateString()}</span></div>`).join('');
+        document.getElementById('recentTransactions').innerHTML = recentHtml || '<p>No transactions yet.</p>';
+
+        // Full transactions
+        const fullHtml = currentUser.transactions.slice().reverse().map(t => `<div class="transaction-item"><span>${t.description}</span><span>₹${t.amount.toFixed(2)}</span><span>${new Date(t.date).toLocaleString()}</span></div>`).join('');
+        document.getElementById('fullTransactions').innerHTML = fullHtml || '<p>No transactions.</p>';
+
+        // Promotion tab
+        const baseUrl = window.location.origin + window.location.pathname.replace('user.html', 'index.html');
+        const refLink = `${baseUrl}?ref=${currentUser.referralCode}`;
+        document.getElementById('referralLinkDisplay').innerHTML = `<code>${refLink}</code>`;
+        const referredList = currentUser.referredUsers.map(uid => {
+            const refUser = users.find(u => u.uid === uid);
+            return `<li>${refUser ? refUser.name : uid}</li>`;
+        }).join('');
+        document.getElementById('referredList').innerHTML = referredList || '<li>No referrals yet.</li>';
+
+        // Settings tab
+        document.getElementById('editName').value = currentUser.name;
+        document.getElementById('editAvatar').value = currentUser.avatar || '';
+        document.getElementById('displayUID').innerText = currentUser.uid;
+        document.getElementById('displayPhone').innerText = currentUser.phone;
+        document.getElementById('displayRefCode').innerText = currentUser.referralCode;
+    }
+
+    // transaction helper
+    function addTransaction(amount, description, type = 'transaction') {
+        currentUser.balance += amount;
+        currentUser.transactions.unshift({
+            type: type,
+            amount: amount,
+            description: description,
+            date: new Date().toISOString()
+        });
+        saveCurrentUser();
+        renderAll();
+    }
+
+    // deposit simulation
+    function deposit(amount, method) {
+        if (amount <= 0) return alert('Invalid amount');
+        // simulate deposit processing
+        addTransaction(amount, `Deposit via ${method.toUpperCase()}`, 'deposit');
+        alert(`₹${amount} deposited successfully!`);
+    }
+
+    function withdraw(amount, method, details) {
+        if (amount <= 0) return alert('Invalid amount');
+        if (amount > currentUser.balance) return alert('Insufficient balance');
+        // simulate withdrawal (2% fee)
+        const fee = amount * 0.02;
+        const net = amount - fee;
+        addTransaction(-amount, `Withdrawal request (${method.toUpperCase()})`, 'withdraw');
+        alert(`Withdrawal of ₹${amount} initiated (2% fee = ₹${fee.toFixed(2)}). Net ₹${net.toFixed(2)} will be sent to ${details}.`);
+    }
+
+    // gift code redemption
+    function redeemGiftCode(code) {
+        const giftCodes = JSON.parse(localStorage.getItem('groww_gift_codes') || '[]');
+        const gift = giftCodes.find(g => g.code === code && !g.redeemed);
+        if (!gift) return 'Invalid or already redeemed code.';
+        gift.redeemed = true;
+        gift.redeemedBy = currentUser.uid;
+        localStorage.setItem('groww_gift_codes', JSON.stringify(giftCodes));
+        addTransaction(gift.amount, `Gift code ${code} redeemed`, 'gift');
+        return `Success! ₹${gift.amount} added to your balance.`;
+    }
+
+    // Event listeners
+    function setupEvents() {
+        // tab switching
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const tab = item.getAttribute('data-tab');
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                document.getElementById(`${tab}Tab`).classList.add('active');
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                item.classList.add('active');
+            });
+        });
+
+        // deposit/withdraw modals
+        const depositModal = document.getElementById('depositModal');
+        const withdrawModal = document.getElementById('withdrawModal');
+        document.getElementById('depositBtn').onclick = () => depositModal.style.display = 'flex';
+        document.getElementById('quickDepositBtn').onclick = () => depositModal.style.display = 'flex';
+        document.getElementById('withdrawBtn').onclick = () => withdrawModal.style.display = 'flex';
+        document.getElementById('quickWithdrawBtn').onclick = () => withdrawModal.style.display = 'flex';
+
+        document.querySelectorAll('.close').forEach(close => {
+            close.onclick = () => {
+                depositModal.style.display = 'none';
+                withdrawModal.style.display = 'none';
+            };
+        });
+        window.onclick = (e) => {
+            if (e.target === depositModal) depositModal.style.display = 'none';
+            if (e.target === withdrawModal) withdrawModal.style.display = 'none';
+        };
+
+        document.getElementById('confirmDeposit').onclick = () => {
+            const amount = parseFloat(document.getElementById('depositAmount').value);
+            const method = document.getElementById('depositMethod').value;
+            if (!amount) return;
+            deposit(amount, method);
+            depositModal.style.display = 'none';
+            document.getElementById('depositAmount').value = '';
+        };
+        document.getElementById('confirmWithdraw').onclick = () => {
+            const amount = parseFloat(document.getElementById('withdrawAmount').value);
+            const method = document.getElementById('withdrawMethod').value;
+            const details = document.getElementById('withdrawDetails').value;
+            if (!amount || !details) return alert('Fill all fields');
+            withdraw(amount, method, details);
+            withdrawModal.style.display = 'none';
+            document.getElementById('withdrawAmount').value = '';
+            document.getElementById('withdrawDetails').value = '';
+        };
+
+        // gift code
+        document.getElementById('redeemBtn').onclick = () => {
+            const code = document.getElementById('giftCodeInput').value.trim();
+            if (!code) return;
+            const msg = redeemGiftCode(code);
+            document.getElementById('giftMessage').innerHTML = `<p class="success">${msg}</p>`;
+            document.getElementById('giftCodeInput').value = '';
+        };
+
+        // copy referral link
+        document.getElementById('copyLinkBtn').onclick = () => {
+            const link = document.getElementById('referralLinkDisplay').innerText;
+            navigator.clipboard.writeText(link);
+            alert('Referral link copied!');
+        };
+
+        // save profile
+        document.getElementById('saveProfileBtn').onclick = () => {
+            currentUser.name = document.getElementById('editName').value.trim() || currentUser.name;
+            currentUser.avatar = document.getElementById('editAvatar').value.trim();
+            saveCurrentUser();
+            renderAll();
+            alert('Profile updated.');
+        };
+
+        // logout
+        document.getElementById('logoutBtn').onclick = () => {
+            localStorage.removeItem('groww_session');
+            sessionStorage.removeItem('groww_session');
+            window.location.href = 'index.html';
+        };
+    }
+
+    loadData();
+    setupEvents();
+</script>
+</body>
+</html>
